@@ -29,52 +29,72 @@
 
 #include <linux/iio/iio.h>
 
-#define ICP20100_BUS_IDLE		0x00
-#define ICP20100_TRIM1_MSB		0x05
+/* I2C register addresses and fields */
+#define ICP20100_REG_BUS_IDLE		0x00
+
+#define ICP20100_REG_TRIM1_MSB		0x05
 #define ICP20100_PEFE_OFFSET_TRIM	GENMASK(5, 0)
-#define ICP20100_TRIM2_LSB		0x06
+
+#define ICP20100_REG_TRIM2_LSB		0x06
 #define ICP20100_HF_OSC_TRIM		GENMASK(6, 0)
-#define ICP20100_TRIM2_MSB		0x07
+
+#define ICP20100_REG_TRIM2_MSB		0x07
 #define ICP20100_PEFE_GAIN_TRIM		GENMASK(6, 4)
-#define ICP20100_DEVICE_ID		0x0c
+
+#define ICP20100_REG_DEVICE_ID		0x0c
 #define ICP20100_DEVICE_ID_VALUE	0x63
-#define ICP20100_OTP_CONFIG1		0xac
+
+#define ICP20100_REG_OTP_CONFIG1	0xac
 #define ICP20100_OTP_WRITE_SWITCH	BIT(1)
 #define ICP20100_OTP_ENABLE		BIT(0)
-#define ICP20100_OTP_MR_LSB		0xad
-#define ICP20100_OTP_MR_MSB		0xae
-#define ICP20100_OTP_MRA_LSB		0xaf
-#define ICP20100_OTP_MRA_MSB		0xb0
-#define ICP20100_OTP_MRB_LSB		0xb1
-#define ICP20100_OTP_MRB_MSB		0xb2
-#define ICP20100_OTP_ADDRESS		0xb5
-#define ICP20100_OTP_COMMAND		0xb6
+
+#define ICP20100_REG_OTP_MR_LSB		0xad
+#define ICP20100_REG_OTP_MR_MSB		0xae
+#define ICP20100_REG_OTP_MRA_LSB	0xaf
+#define ICP20100_REG_OTP_MRA_MSB	0xb0
+#define ICP20100_REG_OTP_MRB_LSB	0xb1
+#define ICP20100_REG_OTP_MRB_MSB	0xb2
+#define ICP20100_REG_OTP_ADDRESS	0xb5
+
+#define ICP20100_REG_OTP_COMMAND	0xb6
 #define ICP20100_OTP_COMMAND_MASK	GENMASK(6, 4)
-#define ICP20100_OTP_RDATA		0xb8
-#define ICP20100_OTP_STATUS		0xb9
+#define ICP20100_OTP_CMD_READ		1
+
+#define ICP20100_REG_OTP_RDATA		0xb8
+
+#define ICP20100_REG_OTP_STATUS		0xb9
 #define ICP20100_OTP_STATUS_BUSY	BIT(0)
-#define ICP20100_OTP_DBG2		0xbc
+
+#define ICP20100_REG_OTP_DBG2		0xbc
 #define ICP20100_OTP_DBG2_RESET		BIT(7)
-#define ICP20100_MASTER_LOCK		0xbe
+
+#define ICP20100_REG_MASTER_LOCK	0xbe
 #define ICP20100_UNLOCK			0x1f
-#define ICP20100_OTP_STATUS2		0xbf
+
+#define ICP20100_REG_OTP_STATUS2	0xbf
 #define ICP20100_BOOT_UP_STATUS		BIT(0)
-#define ICP20100_MODE_SELECT		0xc0
+
+#define ICP20100_REG_MODE_SELECT	0xc0
 #define ICP20100_MEAS_CONFIG		GENMASK(7, 5)
+#define ICP20100_MEAS_MODE4		4
 #define ICP20100_FORCED_MEAS_TRIGGER	BIT(4)
 #define ICP20100_POWER_MODE		BIT(2)
-#define ICP20100_FIFO_FILL		0xc4
+
+#define ICP20100_REG_FIFO_FILL		0xc4
 #define ICP20100_FIFO_FLUSH		BIT(7)
 #define ICP20100_FIFO_LEVEL		GENMASK(4, 0)
-#define ICP20100_DEVICE_STATUS		0xcd
+
+#define ICP20100_REG_DEVICE_STATUS	0xcd
 #define ICP20100_MODE_SYNC_STATUS	BIT(0)
-#define ICP20100_VERSION		0xd3
+
+#define ICP20100_REG_VERSION		0xd3
 #define ICP20100_REV_A			0x00
 #define ICP20100_REV_B			0xb2
 
-#define ICP20100_PRESS_DATA_0		0xfa
+#define ICP20100_REG_PRESS_DATA_0	0xfa
 #define ICP20100_SAMPLE_BYTES		6
 
+/* OTP memory addresses */
 #define ICP20100_OTP_OFFSET		0xf8
 #define ICP20100_OTP_GAIN		0xf9
 #define ICP20100_OTP_HFOSC		0xfa
@@ -103,7 +123,7 @@ static int icp20100_end_sequence(struct regmap *map, int status)
 	 * of 0x00. On a shared bus the host also needs one such read per
 	 * 255 reads to other devices, which this driver cannot observe.
 	 */
-	ret = regmap_read(map, ICP20100_BUS_IDLE, &dummy);
+	ret = regmap_read(map, ICP20100_REG_BUS_IDLE, &dummy);
 
 	return status ?: ret;
 }
@@ -114,13 +134,13 @@ static int icp20100_set_mode(struct regmap *map, unsigned int mode)
 	int ret;
 
 	/* DS-000416 section 6.6: MODE_SELECT is inaccessible during sync. */
-	ret = regmap_read_poll_timeout(map, ICP20100_DEVICE_STATUS, status,
+	ret = regmap_read_poll_timeout(map, ICP20100_REG_DEVICE_STATUS, status,
 				       status & ICP20100_MODE_SYNC_STATUS,
 				       500, 50 * USEC_PER_MSEC);
 	if (ret)
 		return ret;
 
-	return regmap_write(map, ICP20100_MODE_SELECT, mode);
+	return regmap_write(map, ICP20100_REG_MODE_SELECT, mode);
 }
 
 static int icp20100_read_otp(struct regmap *map, unsigned int address,
@@ -129,37 +149,38 @@ static int icp20100_read_otp(struct regmap *map, unsigned int address,
 	unsigned int status;
 	int ret;
 
-	ret = regmap_write(map, ICP20100_OTP_ADDRESS, address);
+	ret = regmap_write(map, ICP20100_REG_OTP_ADDRESS, address);
 	if (ret)
 		return ret;
 
-	ret = regmap_write(map, ICP20100_OTP_COMMAND,
-			   FIELD_PREP(ICP20100_OTP_COMMAND_MASK, 1));
+	ret = regmap_write(map, ICP20100_REG_OTP_COMMAND,
+			   FIELD_PREP(ICP20100_OTP_COMMAND_MASK,
+				      ICP20100_OTP_CMD_READ));
 	if (ret)
 		return ret;
 
-	ret = regmap_read_poll_timeout(map, ICP20100_OTP_STATUS, status,
+	ret = regmap_read_poll_timeout(map, ICP20100_REG_OTP_STATUS, status,
 				       !(status & ICP20100_OTP_STATUS_BUSY),
 				       10, 10 * USEC_PER_MSEC);
 	if (ret)
 		return ret;
 
-	return regmap_read(map, ICP20100_OTP_RDATA, value);
+	return regmap_read(map, ICP20100_REG_OTP_RDATA, value);
 }
 
 static int icp20100_load_trims(struct regmap *map)
 {
 	/* DS-000416 section 6.5, steps 7-9: reset OTP for redundant reads. */
 	static const struct reg_sequence otp_setup[] = {
-		{ ICP20100_OTP_CONFIG1, ICP20100_OTP_ENABLE | ICP20100_OTP_WRITE_SWITCH, 10 },
-		{ ICP20100_OTP_DBG2, ICP20100_OTP_DBG2_RESET, 10 },
-		{ ICP20100_OTP_DBG2, 0, 10 },
-		{ ICP20100_OTP_MRA_LSB, 0x04 },
-		{ ICP20100_OTP_MRA_MSB, 0x04 },
-		{ ICP20100_OTP_MRB_LSB, 0x21 },
-		{ ICP20100_OTP_MRB_MSB, 0x20 },
-		{ ICP20100_OTP_MR_LSB, 0x10 },
-		{ ICP20100_OTP_MR_MSB, 0x80 },
+		{ ICP20100_REG_OTP_CONFIG1, ICP20100_OTP_ENABLE | ICP20100_OTP_WRITE_SWITCH, 10 },
+		{ ICP20100_REG_OTP_DBG2, ICP20100_OTP_DBG2_RESET, 10 },
+		{ ICP20100_REG_OTP_DBG2, 0, 10 },
+		{ ICP20100_REG_OTP_MRA_LSB, 0x04 },
+		{ ICP20100_REG_OTP_MRA_MSB, 0x04 },
+		{ ICP20100_REG_OTP_MRB_LSB, 0x21 },
+		{ ICP20100_REG_OTP_MRB_MSB, 0x20 },
+		{ ICP20100_REG_OTP_MR_LSB, 0x10 },
+		{ ICP20100_REG_OTP_MR_MSB, 0x80 },
 	};
 	unsigned int offset, gain, hfosc;
 	int ret, disable_ret;
@@ -180,23 +201,23 @@ static int icp20100_load_trims(struct regmap *map)
 
 disable:
 	/* Step 19: switch OTP off at least 10 us before applying trims. */
-	disable_ret = regmap_write(map, ICP20100_OTP_CONFIG1, 0);
+	disable_ret = regmap_write(map, ICP20100_REG_OTP_CONFIG1, 0);
 	fsleep(10);
 	if (ret || disable_ret)
 		return ret ?: disable_ret;
 
-	ret = regmap_write_bits(map, ICP20100_TRIM1_MSB,
+	ret = regmap_write_bits(map, ICP20100_REG_TRIM1_MSB,
 				ICP20100_PEFE_OFFSET_TRIM, offset);
 	if (ret)
 		return ret;
 
 	/* Step 21: retain the factory BG_PTAT_TRIM in the low nibble. */
-	ret = regmap_write_bits(map, ICP20100_TRIM2_MSB, ICP20100_PEFE_GAIN_TRIM,
+	ret = regmap_write_bits(map, ICP20100_REG_TRIM2_MSB, ICP20100_PEFE_GAIN_TRIM,
 				FIELD_PREP(ICP20100_PEFE_GAIN_TRIM, gain));
 	if (ret)
 		return ret;
 
-	return regmap_write_bits(map, ICP20100_TRIM2_LSB,
+	return regmap_write_bits(map, ICP20100_REG_TRIM2_LSB,
 				 ICP20100_HF_OSC_TRIM, hfosc);
 }
 
@@ -210,17 +231,17 @@ static int icp20100_boot(struct regmap *map)
 		return ret;
 
 	fsleep(4 * USEC_PER_MSEC);
-	ret = regmap_write(map, ICP20100_MASTER_LOCK, ICP20100_UNLOCK);
+	ret = regmap_write(map, ICP20100_REG_MASTER_LOCK, ICP20100_UNLOCK);
 	if (!ret)
 		ret = icp20100_load_trims(map);
 
 	/* Steps 23-25: relock and enter standby before marking boot done. */
-	lock_ret = regmap_write(map, ICP20100_MASTER_LOCK, 0);
+	lock_ret = regmap_write(map, ICP20100_REG_MASTER_LOCK, 0);
 	standby_ret = icp20100_set_mode(map, 0);
 	if (ret || lock_ret || standby_ret)
 		return ret ?: lock_ret ?: standby_ret;
 
-	return regmap_set_bits(map, ICP20100_OTP_STATUS2, ICP20100_BOOT_UP_STATUS);
+	return regmap_set_bits(map, ICP20100_REG_OTP_STATUS2, ICP20100_BOOT_UP_STATUS);
 }
 
 static int icp20100_init(struct regmap *map)
@@ -232,22 +253,22 @@ static int icp20100_init(struct regmap *map)
 	 * DS-000416 section 5.4: clock the I2C interface awake. It may
 	 * still be unable to acknowledge the first address after reset.
 	 */
-	ret = regmap_write(map, ICP20100_MASTER_LOCK, 0);
+	ret = regmap_write(map, ICP20100_REG_MASTER_LOCK, 0);
 	if (ret && ret != -ENXIO && ret != -EREMOTEIO)
 		return ret;
 
-	ret = regmap_write(map, ICP20100_MASTER_LOCK, 0);
+	ret = regmap_write(map, ICP20100_REG_MASTER_LOCK, 0);
 	if (ret)
 		return ret;
 
 	/* Check the part before VERSION can select a trim procedure. */
-	ret = regmap_read(map, ICP20100_DEVICE_ID, &value);
+	ret = regmap_read(map, ICP20100_REG_DEVICE_ID, &value);
 	if (ret)
 		return ret;
 	if (value != ICP20100_DEVICE_ID_VALUE)
 		return -ENODEV;
 
-	ret = regmap_read(map, ICP20100_VERSION, &value);
+	ret = regmap_read(map, ICP20100_REG_VERSION, &value);
 	if (ret)
 		return ret;
 	if (value == ICP20100_REV_B)
@@ -256,7 +277,7 @@ static int icp20100_init(struct regmap *map)
 		return -ENODEV;
 
 	/* DS-000416 section 6.5: Rev A needs OTP once per power cycle. */
-	ret = regmap_read(map, ICP20100_OTP_STATUS2, &value);
+	ret = regmap_read(map, ICP20100_REG_OTP_STATUS2, &value);
 	if (ret || (value & ICP20100_BOOT_UP_STATUS))
 		return ret;
 
@@ -269,20 +290,21 @@ static int icp20100_convert(struct regmap *map, u8 *sample)
 	int ret;
 
 	/* Section 6.2.2: a forced Mode 4 conversion returns to standby. */
-	ret = icp20100_set_mode(map, FIELD_PREP(ICP20100_MEAS_CONFIG, 4) |
+	ret = icp20100_set_mode(map, FIELD_PREP(ICP20100_MEAS_CONFIG,
+						ICP20100_MEAS_MODE4) |
 				     ICP20100_FORCED_MEAS_TRIGGER);
 	if (ret)
 		return ret;
 
 	/* Table 2 gives 25 Hz for the factory Mode 4 configuration. */
-	ret = regmap_read_poll_timeout(map, ICP20100_FIFO_FILL, fill,
+	ret = regmap_read_poll_timeout(map, ICP20100_REG_FIFO_FILL, fill,
 				       fill & ICP20100_FIFO_LEVEL,
 				       USEC_PER_MSEC, 100 * USEC_PER_MSEC);
 	if (ret)
 		return ret;
 
 	/* Sections 6.7 and 7.1: read both 20-bit words in one burst. */
-	return regmap_bulk_read(map, ICP20100_PRESS_DATA_0, sample,
+	return regmap_bulk_read(map, ICP20100_REG_PRESS_DATA_0, sample,
 				ICP20100_SAMPLE_BYTES);
 }
 
@@ -296,12 +318,13 @@ static int icp20100_measure(struct icp20100_state *st, u8 *sample)
 		 * Stop any prior measurement before flushing stale data on
 		 * rebind or after an interrupted transfer (section 6.3).
 		 */
-		ret = icp20100_set_mode(map, FIELD_PREP(ICP20100_MEAS_CONFIG, 4));
+		ret = icp20100_set_mode(map, FIELD_PREP(ICP20100_MEAS_CONFIG,
+							ICP20100_MEAS_MODE4));
 		if (ret)
 			return ret;
 
 		fsleep(10);
-		ret = regmap_write(map, ICP20100_FIFO_FILL, ICP20100_FIFO_FLUSH);
+		ret = regmap_write(map, ICP20100_REG_FIFO_FILL, ICP20100_FIFO_FLUSH);
 		if (ret)
 			return ret;
 
