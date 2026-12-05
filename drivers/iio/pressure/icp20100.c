@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
  * InvenSense ICP-20100 barometric pressure and temperature sensor
+ *
+ * Copyright (c) 2026 Petr Štetiar <petr.stetiar@prplfoundation.org>
+ *
+ * Datasheet:
+ * https://product.tdk.com/system/files/dam/doc/product/sensor/pressure/capacitive-pressure/data_sheet/ds-000416-icp-20100.pdf
  */
 
 #include <linux/bitfield.h>
@@ -457,5 +462,6 @@ static struct i2c_driver icp20100_driver = {
 };
 module_i2c_driver(icp20100_driver);
 
+MODULE_AUTHOR("Petr Štetiar <petr.stetiar@prplfoundation.org>");
 MODULE_DESCRIPTION("InvenSense ICP-20100 pressure and temperature sensor");
 MODULE_LICENSE("GPL");
