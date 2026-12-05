@@ -402,7 +402,10 @@ static int icp20100_probe(struct device *dev, struct regmap *map)
 
 	st = iio_priv(indio_dev);
 	st->map = map;
-	mutex_init(&st->lock);
+
+	ret = devm_mutex_init(dev, &st->lock);
+	if (ret)
+		return ret;
 
 	ret = devm_regulator_bulk_get_enable(dev, ARRAY_SIZE(supplies), supplies);
 	if (ret)
@@ -411,10 +414,8 @@ static int icp20100_probe(struct device *dev, struct regmap *map)
 	/* DS-000416 Table 8 gives a power-up time of 2 ms. */
 	fsleep(2 * USEC_PER_MSEC);
 
-	scoped_guard(mutex, &st->lock) {
-		ret = icp20100_init(map);
-		ret = icp20100_end_sequence(map, ret);
-	}
+	ret = icp20100_init(map);
+	ret = icp20100_end_sequence(map, ret);
 	if (ret)
 		return dev_err_probe(dev, ret, "Sensor initialization failed\n");
 
