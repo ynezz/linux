@@ -177,6 +177,7 @@ static int icp20100_load_trims(struct regmap *map)
 		goto disable;
 
 	ret = icp20100_read_otp(map, ICP20100_OTP_HFOSC, &hfosc);
+
 disable:
 	/* Step 19: switch OTP off at least 10 us before applying trims. */
 	disable_ret = regmap_write(map, ICP20100_OTP_CONFIG1, 0);
@@ -360,9 +361,11 @@ static int icp20100_read_raw(struct iio_dev *indio_dev,
 		return IIO_VAL_FRACTIONAL_LOG2;
 	case IIO_CHAN_INFO_OFFSET:
 		if (chan->type == IIO_PRESSURE) {
+			/* 70 kPa / (40 / 2^17) = 229376 */
 			*val = 229376;
 			return IIO_VAL_INT;
 		}
+		/* 25000 mdegC / (65000 / 2^18) = 1310720 / 13 */
 		*val = 1310720;
 		*val2 = 13;
 		return IIO_VAL_FRACTIONAL;
@@ -381,7 +384,8 @@ static const struct iio_chan_spec icp20100_channels[] = {
 		.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |
 				      BIT(IIO_CHAN_INFO_SCALE) |
 				      BIT(IIO_CHAN_INFO_OFFSET),
-	}, {
+	},
+	{
 		.type = IIO_TEMP,
 		.info_mask_separate = BIT(IIO_CHAN_INFO_RAW) |
 				      BIT(IIO_CHAN_INFO_SCALE) |
