@@ -39,8 +39,8 @@
 #define ICP20100_DEVICE_ID		0x0c
 #define ICP20100_DEVICE_ID_VALUE	0x63
 #define ICP20100_OTP_CONFIG1		0xac
-#define ICP20100_OTP_ENABLE		BIT(0)
 #define ICP20100_OTP_WRITE_SWITCH	BIT(1)
+#define ICP20100_OTP_ENABLE		BIT(0)
 #define ICP20100_OTP_MR_LSB		0xad
 #define ICP20100_OTP_MR_MSB		0xae
 #define ICP20100_OTP_MRA_LSB		0xaf
@@ -49,23 +49,23 @@
 #define ICP20100_OTP_MRB_MSB		0xb2
 #define ICP20100_OTP_ADDRESS		0xb5
 #define ICP20100_OTP_COMMAND		0xb6
-#define ICP20100_COMMAND		GENMASK(6, 4)
+#define ICP20100_OTP_COMMAND_MASK	GENMASK(6, 4)
 #define ICP20100_OTP_RDATA		0xb8
 #define ICP20100_OTP_STATUS		0xb9
-#define ICP20100_BUSY			BIT(0)
+#define ICP20100_OTP_STATUS_BUSY	BIT(0)
 #define ICP20100_OTP_DBG2		0xbc
-#define ICP20100_RESET			BIT(7)
+#define ICP20100_OTP_DBG2_RESET		BIT(7)
 #define ICP20100_MASTER_LOCK		0xbe
 #define ICP20100_UNLOCK			0x1f
 #define ICP20100_OTP_STATUS2		0xbf
 #define ICP20100_BOOT_UP_STATUS		BIT(0)
 #define ICP20100_MODE_SELECT		0xc0
-#define ICP20100_POWER_MODE		BIT(2)
-#define ICP20100_FORCED_MEAS_TRIGGER	BIT(4)
 #define ICP20100_MEAS_CONFIG		GENMASK(7, 5)
+#define ICP20100_FORCED_MEAS_TRIGGER	BIT(4)
+#define ICP20100_POWER_MODE		BIT(2)
 #define ICP20100_FIFO_FILL		0xc4
-#define ICP20100_FIFO_LEVEL		GENMASK(4, 0)
 #define ICP20100_FIFO_FLUSH		BIT(7)
+#define ICP20100_FIFO_LEVEL		GENMASK(4, 0)
 #define ICP20100_DEVICE_STATUS		0xcd
 #define ICP20100_MODE_SYNC_STATUS	BIT(0)
 #define ICP20100_VERSION		0xd3
@@ -134,12 +134,13 @@ static int icp20100_read_otp(struct regmap *map, unsigned int address,
 		return ret;
 
 	ret = regmap_write(map, ICP20100_OTP_COMMAND,
-			   FIELD_PREP(ICP20100_COMMAND, 1));
+			   FIELD_PREP(ICP20100_OTP_COMMAND_MASK, 1));
 	if (ret)
 		return ret;
 
 	ret = regmap_read_poll_timeout(map, ICP20100_OTP_STATUS, status,
-				       !(status & ICP20100_BUSY), 10, 10000);
+				       !(status & ICP20100_OTP_STATUS_BUSY),
+				       10, 10000);
 	if (ret)
 		return ret;
 
@@ -151,7 +152,7 @@ static int icp20100_load_trims(struct regmap *map)
 	/* DS-000416 section 6.5, steps 7-9: reset OTP for redundant reads. */
 	static const struct reg_sequence otp_setup[] = {
 		{ ICP20100_OTP_CONFIG1, ICP20100_OTP_ENABLE | ICP20100_OTP_WRITE_SWITCH, 10 },
-		{ ICP20100_OTP_DBG2, ICP20100_RESET, 10 },
+		{ ICP20100_OTP_DBG2, ICP20100_OTP_DBG2_RESET, 10 },
 		{ ICP20100_OTP_DBG2, 0, 10 },
 		{ ICP20100_OTP_MRA_LSB, 0x04 },
 		{ ICP20100_OTP_MRA_MSB, 0x04 },
