@@ -4,7 +4,7 @@
  *
  * Copyright (c) 2026 Petr Štetiar <petr.stetiar@prplfoundation.org>
  *
- * Datasheet:
+ * Datasheet: DS-000416 revision 1.5
  * https://product.tdk.com/system/files/dam/doc/product/sensor/pressure/capacitive-pressure/data_sheet/ds-000416-icp-20100.pdf
  */
 
@@ -236,6 +236,7 @@ disable:
 	if (ret)
 		return ret;
 
+	/* DS-000416 section 13.2 reserves bit 7, so preserve its value. */
 	return regmap_write_bits(map, ICP20100_REG_TRIM2_LSB,
 				 ICP20100_HF_OSC_TRIM, hfosc);
 }
