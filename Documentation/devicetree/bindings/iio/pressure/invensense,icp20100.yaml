@@ -7,7 +7,12 @@ $schema: http://devicetree.org/meta-schemas/core.yaml#
 title: InvenSense ICP-20100 Barometric Pressure Sensor
 
 maintainers:
-  - Petr Štetiar <petr.stetiar@prplfoundation.org>
+  - Petr Štetiar <ynezz@true.cz>
+
+description: |
+  InvenSense ICP-20100 barometric pressure and temperature sensor over I2C.
+  Datasheet:
+    https://product.tdk.com/system/files/dam/doc/product/sensor/pressure/capacitive-pressure/data_sheet/ds-000416-icp-20100.pdf
 
 properties:
   compatible:

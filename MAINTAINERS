@@ -14013,7 +14013,7 @@ F:	Documentation/devicetree/bindings/iio/imu/invensense,icm45600.yaml
 F:	drivers/iio/imu/inv_icm45600/
 
 INVENSENSE ICP-20100 PRESSURE SENSOR DRIVER
-M:	Petr Štetiar <petr.stetiar@prplfoundation.org>
+M:	Petr Štetiar <ynezz@true.cz>
 L:	linux-iio@vger.kernel.org
 S:	Maintained
 F:	Documentation/devicetree/bindings/iio/pressure/invensense,icp20100.yaml
