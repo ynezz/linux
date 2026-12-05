@@ -81,6 +81,17 @@
 #define ICP20100_FORCED_MEAS_TRIGGER	BIT(4)
 #define ICP20100_POWER_MODE		BIT(2)
 
+#define ICP20100_REG_INTERRUPT_STATUS	0xc1
+#define ICP20100_PRESS_DELTA_INT	BIT(6)
+#define ICP20100_PRESS_ABS_INT		BIT(5)
+#define ICP20100_FIFO_WMK_LOW_INT	BIT(3)
+#define ICP20100_FIFO_WMK_HIGH_INT	BIT(2)
+#define ICP20100_FIFO_UNDERFLOW_INT	BIT(1)
+#define ICP20100_FIFO_OVERFLOW_INT	BIT(0)
+
+#define ICP20100_REG_INTERRUPT_MASK	0xc2
+#define ICP20100_INTERRUPT_MASK_ALL	GENMASK(7, 0)
+
 #define ICP20100_REG_FIFO_FILL		0xc4
 #define ICP20100_FIFO_FLUSH		BIT(7)
 #define ICP20100_FIFO_LEVEL		GENMASK(4, 0)
@@ -279,10 +290,20 @@ static int icp20100_init(struct regmap *map)
 	ret = regmap_read(map, ICP20100_REG_VERSION, &value);
 	if (ret)
 		return ret;
-	if (value == ICP20100_REV_B)
-		return 0;
-	if (value != ICP20100_REV_A)
+	if (value != ICP20100_REV_A && value != ICP20100_REV_B)
 		return -ENODEV;
+
+	/* Direct reads poll the FIFO, so keep the interrupt pin inactive. */
+	ret = regmap_write(map, ICP20100_REG_INTERRUPT_MASK, ICP20100_INTERRUPT_MASK_ALL);
+	if (ret)
+		return ret;
+
+	ret = regmap_write(map, ICP20100_REG_INTERRUPT_STATUS,
+			   ICP20100_PRESS_DELTA_INT | ICP20100_PRESS_ABS_INT |
+			   ICP20100_FIFO_WMK_LOW_INT | ICP20100_FIFO_WMK_HIGH_INT |
+			   ICP20100_FIFO_UNDERFLOW_INT | ICP20100_FIFO_OVERFLOW_INT);
+	if (ret || value == ICP20100_REV_B)
+		return ret;
 
 	/* DS-000416 section 6.5: Rev A needs OTP once per power cycle. */
 	ret = regmap_read(map, ICP20100_REG_OTP_STATUS2, &value);
