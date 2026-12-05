@@ -302,15 +302,19 @@ static int icp20100_init(struct regmap *map)
 			   ICP20100_PRESS_DELTA_INT | ICP20100_PRESS_ABS_INT |
 			   ICP20100_FIFO_WMK_LOW_INT | ICP20100_FIFO_WMK_HIGH_INT |
 			   ICP20100_FIFO_UNDERFLOW_INT | ICP20100_FIFO_OVERFLOW_INT);
-	if (ret || value == ICP20100_REV_B)
+	if (ret)
 		return ret;
 
 	/* DS-000416 section 6.5: Rev A needs OTP once per power cycle. */
-	ret = regmap_read(map, ICP20100_REG_OTP_STATUS2, &value);
-	if (ret || (value & ICP20100_BOOT_UP_STATUS))
-		return ret;
+	if (value == ICP20100_REV_A) {
+		ret = regmap_read(map, ICP20100_REG_OTP_STATUS2, &value);
+		if (ret)
+			return ret;
+		if (!(value & ICP20100_BOOT_UP_STATUS))
+			return icp20100_boot(map);
+	}
 
-	return icp20100_boot(map);
+	return icp20100_set_mode(map, 0);
 }
 
 static int icp20100_convert(struct regmap *map, u8 *sample)
