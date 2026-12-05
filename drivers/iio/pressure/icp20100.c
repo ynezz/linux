@@ -70,6 +70,7 @@
 
 #define ICP20100_REG_MASTER_LOCK	0xbe
 #define ICP20100_UNLOCK			0x1f
+#define ICP20100_WAKE_ATTEMPTS		5
 
 #define ICP20100_REG_OTP_STATUS2	0xbf
 #define ICP20100_BOOT_UP_STATUS		BIT(0)
@@ -247,17 +248,17 @@ static int icp20100_boot(struct regmap *map)
 static int icp20100_init(struct regmap *map)
 {
 	unsigned int value;
-	int ret;
+	int attempt, ret;
 
-	/*
-	 * DS-000416 section 5.4: clock the I2C interface awake. It may
-	 * still be unable to acknowledge the first address after reset.
-	 */
-	ret = regmap_write(map, ICP20100_REG_MASTER_LOCK, 0);
-	if (ret && ret != -ENXIO && ret != -EREMOTEIO)
-		return ret;
+	/* Section 4.1: clock the interface until it acknowledges a write. */
+	for (attempt = 0; attempt < ICP20100_WAKE_ATTEMPTS; attempt++) {
+		if (attempt)
+			fsleep(2 * USEC_PER_MSEC);
 
-	ret = regmap_write(map, ICP20100_REG_MASTER_LOCK, 0);
+		ret = regmap_write(map, ICP20100_REG_MASTER_LOCK, 0);
+		if (!ret)
+			break;
+	}
 	if (ret)
 		return ret;
 
@@ -438,8 +439,8 @@ static int icp20100_probe(struct device *dev, struct regmap *map)
 	if (ret)
 		return dev_err_probe(dev, ret, "Failed to enable supplies\n");
 
-	/* DS-000416 Table 8 gives a power-up time of 2 ms. */
-	fsleep(2 * USEC_PER_MSEC);
+	/* DS-000416 Table 8 gives 2 ms typical power-up time with no maximum. */
+	fsleep(5 * USEC_PER_MSEC);
 
 	ret = icp20100_init(map);
 	ret = icp20100_end_sequence(map, ret);
