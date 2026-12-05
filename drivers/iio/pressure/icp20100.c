@@ -284,14 +284,18 @@ static int icp20100_init(struct regmap *map)
 	ret = regmap_read(map, ICP20100_REG_DEVICE_ID, &value);
 	if (ret)
 		return ret;
-	if (value != ICP20100_DEVICE_ID_VALUE)
+	if (value != ICP20100_DEVICE_ID_VALUE) {
+		dev_err(regmap_get_device(map), "Unexpected DEVICE_ID 0x%02x\n", value);
 		return -ENODEV;
+	}
 
 	ret = regmap_read(map, ICP20100_REG_VERSION, &value);
 	if (ret)
 		return ret;
-	if (value != ICP20100_REV_A && value != ICP20100_REV_B)
+	if (value != ICP20100_REV_A && value != ICP20100_REV_B) {
+		dev_err(regmap_get_device(map), "Unsupported VERSION 0x%02x\n", value);
 		return -ENODEV;
+	}
 
 	/* Direct reads poll the FIFO, so keep the interrupt pin inactive. */
 	ret = regmap_write(map, ICP20100_REG_INTERRUPT_MASK, ICP20100_INTERRUPT_MASK_ALL);
