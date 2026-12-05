@@ -93,6 +93,7 @@
 #define ICP20100_REV_B			0xb2
 
 #define ICP20100_REG_PRESS_DATA_0	0xfa
+#define ICP20100_REG_TEMP_DATA_2	0xff
 #define ICP20100_SAMPLE_BYTES		6
 
 /* OTP memory addresses */
@@ -107,7 +108,13 @@ struct icp20100_state {
 	bool settled;
 };
 
+static bool icp20100_precious_reg(struct device *dev, unsigned int reg)
+{
+	return reg >= ICP20100_REG_PRESS_DATA_0 && reg <= ICP20100_REG_TEMP_DATA_2;
+}
+
 static const struct regmap_config icp20100_regmap_config = {
+	.precious_reg = icp20100_precious_reg,
 	.reg_bits = 8,
 	.val_bits = 8,
 	.max_register = 0xff,
