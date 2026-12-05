@@ -116,7 +116,7 @@ static int icp20100_set_mode(struct regmap *map, unsigned int mode)
 	/* DS-000416 section 6.6: MODE_SELECT is inaccessible during sync. */
 	ret = regmap_read_poll_timeout(map, ICP20100_DEVICE_STATUS, status,
 				       status & ICP20100_MODE_SYNC_STATUS,
-				       500, 50000);
+				       500, 50 * USEC_PER_MSEC);
 	if (ret)
 		return ret;
 
@@ -140,7 +140,7 @@ static int icp20100_read_otp(struct regmap *map, unsigned int address,
 
 	ret = regmap_read_poll_timeout(map, ICP20100_OTP_STATUS, status,
 				       !(status & ICP20100_OTP_STATUS_BUSY),
-				       10, 10000);
+				       10, 10 * USEC_PER_MSEC);
 	if (ret)
 		return ret;
 
@@ -208,7 +208,7 @@ static int icp20100_boot(struct regmap *map)
 	if (ret)
 		return ret;
 
-	fsleep(4000);
+	fsleep(4 * USEC_PER_MSEC);
 	ret = regmap_write(map, ICP20100_MASTER_LOCK, ICP20100_UNLOCK);
 	if (!ret)
 		ret = icp20100_load_trims(map);
@@ -275,7 +275,8 @@ static int icp20100_convert(struct regmap *map, u8 *sample)
 
 	/* Table 2 gives 25 Hz for the factory Mode 4 configuration. */
 	ret = regmap_read_poll_timeout(map, ICP20100_FIFO_FILL, fill,
-				       fill & ICP20100_FIFO_LEVEL, 1000, 100000);
+				       fill & ICP20100_FIFO_LEVEL,
+				       USEC_PER_MSEC, 100 * USEC_PER_MSEC);
 	if (ret)
 		return ret;
 
@@ -408,7 +409,7 @@ static int icp20100_probe(struct device *dev, struct regmap *map)
 		return dev_err_probe(dev, ret, "Failed to enable supplies\n");
 
 	/* DS-000416 Table 8 gives a power-up time of 2 ms. */
-	fsleep(2000);
+	fsleep(2 * USEC_PER_MSEC);
 
 	scoped_guard(mutex, &st->lock) {
 		ret = icp20100_init(map);
