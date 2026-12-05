@@ -10,7 +10,8 @@ maintainers:
   - Petr Štetiar <ynezz@true.cz>
 
 description: |
-  InvenSense ICP-20100 barometric pressure and temperature sensor over I2C.
+  The InvenSense ICP-20100 barometric pressure and temperature sensor
+  supports I2C, I3C and SPI.
   Datasheet:
     https://product.tdk.com/system/files/dam/doc/product/sensor/pressure/capacitive-pressure/data_sheet/ds-000416-icp-20100.pdf
 
@@ -22,6 +23,7 @@ properties:
     maxItems: 1
 
   interrupts:
+    description: The INT pin is open-drain, active-low.
     maxItems: 1
 
   vdd-supply:
